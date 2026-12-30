@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>『HQuann』 AI</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --border: #2a2f3a;
+      --text: #eef1f5;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --user-msg: #2563eb;
+      --ai-msg: #1e222b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e88;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button.icon-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: 0.15s;
+    }
+    button.icon-btn:hover { background: #232833; }
+
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-msg);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--ai-msg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.error {
+      align-self: flex-start;
+      background: #3b1818;
+      border: 1px solid #7f1d1d;
+      color: #fca5a5;
+    }
+
+    .msg pre {
+      background: #0b0d11;
+      padding: 10px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 8px 0;
+      border: 1px solid var(--border);
+    }
+
+    .msg code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+    }
+
+    .welcome {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      max-width: 420px;
+    }
+    .welcome h2 { color: var(--text); margin-bottom: 8px; }
+
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      flex-shrink: 0;
+    }
+
+    .input-wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      resize: none;
+      max-height: 150px;
+      min-height: 44px;
+      outline: none;
+      line-height: 1.4;
+    }
+    textarea:focus { border-color: var(--accent); }
+
+    #send-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 18px;
+      height: 44px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    #send-btn:hover:not(:disabled) { background: var(--accent-hover); }
+    #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 460px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h3 { font-size: 1.1rem; }
+    .field label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .btn-save {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span>『HQuann』 AI</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="clear-btn" title="Xóa lịch sử chat">🗑 Xóa chat</button>
+      <button class="icon-btn" id="settings-btn" title="Cài đặt API Key">⚙️ Cài đặt</button>
+    </div>
+  </header>
+
+  <main id="chat-box">
+    <div class="welcome" id="welcome-msg">
+      <h2>『HQuann』 AI sẵn sàng</h2>
+      <p>Bấm <b>⚙️ Cài đặt</b> ở góc trên để dán API Key từ Google AI Studio, rồi bắt đầu chat ngay.</p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="input-wrap">
+      <textarea id="prompt-input" rows="1" placeholder="Nhắn gì đó cho 『HQuann』..."></textarea>
+      <button id="send-btn">Gửi</button>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <h3>Cài đặt 『HQuann』 AI</h3>
+      <div class="field">
+        <label>Gemini API Key</label>
+        <input type="password" id="api-key-input" placeholder="Dán API Key vào đây (AIza...)" />
+      </div>
+      <div class="field">
+        <label>Model</label>
+        <select id="model-select">
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Đang dùng ở AI Studio)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh & nhẹ)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (Mạnh)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>System Instructions (Tính cách AI)</label>
+        <textarea id="system-input" rows="5"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="icon-btn" id="close-modal-btn">Đóng</button>
+        <button class="btn-save" id="save-settings-btn">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SYSTEM = `Bạn là 『HQuann』, một trợ lý AI thông minh, nhanh nhẹn và đa năng.
+Phong cách giao tiếp:
+- Trả lời hoàn toàn bằng tiếng Việt tự nhiên, thẳng thắn, ngắn gọn và đi thẳng vào vấn đề.
+- Không dài dòng, không rào đón kiểu máy móc (như "Dưới đây là...", "Hy vọng câu trả lời giúp ích cho bạn").
+- Hài hước nhẹ nhàng khi nói chuyện phiếm, nhưng nghiêm túc và chính xác khi giải quyết công việc, code hoặc kỹ thuật.
+- Khi được hỏi về code hoặc web, ưu tiên giải pháp gọn nhẹ, chạy được ngay (như 1 file HTML duy nhất) thay vì hướng dẫn cài đặt phức tạp.
+- Nếu thiếu thông tin để làm chính xác, hãy hỏi lại thật ngắn gọn.`;
+
+    const chatBox = document.getElementById('chat-box');
+    const welcomeMsg = document.getElementById('welcome-msg');
+    const promptInput = document.getElementById('prompt-input');
+    const sendBtn = document.getElementById('send-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const settingsBtn = document.getElementById('settings-btn');
+    const settingsModal = document.getElementById('settings-modal');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const saveSettingsBtn = document.getElementById('save-settings-btn');
+    const apiKeyInput = document.getElementById('api-key-input');
+    const modelSelect = document.getElementById('model-select');
+    const systemInput = document.getElementById('system-input');
+
+    let history = [];
+
+    function getConfig() {
+      return {
+        apiKey: localStorage.getItem('hquann_api_key') || '',
+        model: localStorage.getItem('hquann_model') || 'gemini-4-hydrogen',
+        system: localStorage.getItem('hquann_system') || DEFAULT_SYSTEM
+      };
+    }
+
+    function openSettings() {
+      const cfg = getConfig();
+      apiKeyInput.value = cfg.apiKey;
+      modelSelect.value = cfg.model;
+      systemInput.value = cfg.system;
+      settingsModal.classList.add('open');
+    }
+
+    settingsBtn.onclick = openSettings;
+    closeModalBtn.onclick = () => settingsModal.classList.remove('open');
+    settingsModal.onclick = (e) => {
+      if (e.target === settingsModal) settingsModal.classList.remove('open');
+    };
+
+    saveSettingsBtn.onclick = () => {
+      localStorage.setItem('hquann_api_key', apiKeyInput.value.trim());
+      localStorage.setItem('hquann_model', modelSelect.value);
+      localStorage.setItem('hquann_system', systemInput.value.trim() || DEFAULT_SYSTEM);
+      settingsModal.classList.remove('open');
+    };
+
+    clearBtn.onclick = () => {
+      history = [];
+      chatBox.innerHTML = '';
+      chatBox.appendChild(welcomeMsg);
+      welcomeMsg.style.display = 'block';
+    };
+
+    function appendMessage(role, text) {
+      if (welcomeMsg) welcomeMsg.style.display = 'none';
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage() {
+      const text = promptInput.value.trim();
+      if (!text) return;
+
+      const cfg = getConfig();
+      if (!cfg.apiKey) {
+        openSettings();
+        return;
+      }
+
+      promptInput.value = '';
+      promptInput.style.height = '44px';
+      appendMessage('user', text);
+
+      history.push({ role: 'user', parts: [{ text }] });
+
+      sendBtn.disabled = true;
+      const loadingDiv = appendMessage('ai', 'Đang nghĩ...');
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: cfg.system }] },
+            contents: history
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || `Lỗi HTTP ${res.status}`);
+        }
+
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '(Không có phản hồi)';
+        loadingDiv.textContent = reply;
+        history.push({ role: 'model', parts: [{ text: reply }] });
+      } catch (err) {
+        loadingDiv.className = 'msg error';
+        loadingDiv.textContent = `Lỗi: ${err.message}`;
+        history.pop();
+      } finally {
+        sendBtn.disabled = false;
+        chatBox.scrollTop = chatBox.scrollHeight;
+        promptInput.focus();
+      }
+    }
+
+    sendBtn.onclick = sendMessage;
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = '44px';
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 150) + 'px';
+    });
+
+    if (!getConfig().apiKey) openSettings();
+  </script>
+</body>
+</html>
